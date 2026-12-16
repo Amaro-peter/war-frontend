@@ -1,0 +1,299 @@
+/* Single player setup — follows the lobby/login look: charcoal panel, gold frame,
+   Hermeneus One headings, purple primary action, grey secondary action. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.panel {
+  width: min(480px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 36px 32px 32px;
+  border-radius: 24px;
+  border: 3px solid rgba(191, 166, 64, 0.6);
+  background: linear-gradient(135deg, #2a2d31 0%, #3a3d42 50%, #2a2d31 100%);
+  box-shadow:
+    0 0 40px rgba(191, 166, 64, 0.25),
+    0 20px 60px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f0effe;
+  font-family: Inter, sans-serif;
+  animation: panelIn 0.25s ease-out;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  color: #f5ca6e;
+  font-family: "Hermeneus One", Impact, sans-serif;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-shadow:
+    0 2px 6px #000,
+    1px 1px 0 #bfa640;
+}
+
+/* Bot count: five gold-framed tiles with large numerals */
+.picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  display: block;
+  width: 100%;
+  margin-bottom: 14px;
+  text-align: center;
+  color: #d8d6e8;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.option {
+  position: relative;
+  display: block;
+}
+
+.option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  border: 2px solid rgba(191, 166, 64, 0.45);
+  background: rgba(0, 0, 0, 0.3);
+  color: #f5ca6e;
+  font-family: "Hermeneus One", Impact, sans-serif;
+  font-size: 28px;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.option input:hover + span {
+  border-color: #f5ca6e;
+  transform: translateY(-2px);
+}
+
+.option input:checked + span {
+  background: linear-gradient(135deg, #f5ca6e 0%, #bfa640 100%);
+  border-color: #f5ca6e;
+  color: #2a2416;
+  box-shadow: 0 0 18px rgba(245, 202, 110, 0.45);
+}
+
+.option input:focus-visible + span {
+  outline: 3px solid #8b7bff;
+  outline-offset: 3px;
+}
+
+.picker:disabled .option input {
+  cursor: not-allowed;
+}
+
+.picker:disabled .option span {
+  opacity: 0.55;
+  transform: none;
+}
+
+/* Bots that will join */
+.roster {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(191, 166, 64, 0.25);
+}
+
+.rosterTitle {
+  margin: 0 0 12px;
+  color: #f5ca6e;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.opponents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opponents li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 202, 110, 0.5);
+  background: rgba(245, 202, 110, 0.08);
+  color: #f0effe;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.error,
+.progress {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.error {
+  border: 1px solid rgba(249, 90, 90, 0.6);
+  background: rgba(212, 37, 37, 0.15);
+  color: #ffb3b3;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid rgba(245, 202, 110, 0.4);
+  background: rgba(245, 202, 110, 0.08);
+  color: #f5ca6e;
+  font-weight: 600;
+}
+
+.progress::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(245, 202, 110, 0.35);
+  border-top-color: #f5ca6e;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Actions: same buttons as the lobby (grey back, purple primary) */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.cancel,
+.confirm {
+  height: 52px;
+  border: 0;
+  border-radius: 16px;
+  color: #fff;
+  font-family: Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.cancel {
+  background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+  box-shadow: 0 6px 20px rgba(108, 117, 125, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+}
+
+.confirm {
+  background: linear-gradient(135deg, #2925d4 0%, #6a5af9 100%);
+  box-shadow: 0 6px 20px rgba(106, 90, 249, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+}
+
+.cancel:hover:not(:disabled),
+.confirm:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.cancel:focus-visible,
+.confirm:focus-visible {
+  outline: 3px solid #f5ca6e;
+  outline-offset: 3px;
+}
+
+.cancel:disabled,
+.confirm:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .panel {
+    padding: 28px 20px 20px;
+    gap: 20px;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  .option span {
+    font-size: 22px;
+    border-radius: 12px;
+  }
+
+  .cancel,
+  .confirm {
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .progress::before {
+    animation: none;
+  }
+
+  .option span,
+  .cancel,
+  .confirm {
+    transition: none;
+  }
+}

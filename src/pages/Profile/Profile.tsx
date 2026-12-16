@@ -8,6 +8,15 @@ import type { GameStateResponseDto } from "../../types/game";
 import type { PlayerDto } from "../../types/player";
 import AvatarModal from "../../components/AvatarModal/AvatarModal";
 
+const SAVE_ERROR_GENERIC = "Não foi possível salvar as alterações. Tente novamente.";
+
+function saveErrorMessage(error: unknown): string {
+  const status = (error as { response?: { status?: number } })?.response?.status;
+  if (status === 409) return "Esse nome de usuário já está em uso.";
+  if (status === 403) return "Você só pode editar o seu próprio perfil.";
+  return SAVE_ERROR_GENERIC;
+}
+
 interface ProfileProps {
   isInGame?: boolean;
   onClose?: () => void;
@@ -31,6 +40,7 @@ export default function Profile({
   const [currentPlayer, setCurrentPlayer] = useState<PlayerDto | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [formData, setFormData] = useState({ nomeCompleto: "", email: "" });
 
   const gameApi = useGame();
@@ -59,7 +69,7 @@ export default function Profile({
           });
           setFinishedGames(gamesData || []);
         }
-      } catch (err) {
+      } catch {
         if (mounted) {
           setError("Falha ao carregar dados do perfil.");
         }
@@ -88,6 +98,7 @@ export default function Profile({
   };
 
   const handleEditToggle = () => {
+    setSaveError(null);
     if (isEditing) {
       setFormData({
         nomeCompleto: currentPlayer?.username ?? "",
@@ -100,6 +111,7 @@ export default function Profile({
 
   const handleSave = async () => {
     if (!currentPlayer) return;
+    setSaveError(null);
     try {
       const svc = new UsersService();
       const updatePayload = {
@@ -115,9 +127,7 @@ export default function Profile({
       });
       setIsEditing(false);
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Falha ao atualizar perfil.";
-      setError(errorMessage);
+      setSaveError(saveErrorMessage(err));
     }
   };
 
@@ -162,21 +172,38 @@ export default function Profile({
     return <div className={styles.errorText}>{error}</div>;
   }
 
+  const canEdit = isOwnProfile && !isInGame;
+  const editing = isEditing && canEdit;
+
   const profileContent = (
     <div
       className={`${styles.containerProfile} ${
         isInGame ? styles.inGameContainer : ""
       }`}
     >
-      <button className={styles.backButton} onClick={handleBack}>
-        {isInGame ? "X" : "←"}
-      </button>
+      <header className={styles.topBar}>
+        <button
+          className={styles.backButton}
+          onClick={handleBack}
+          aria-label={isInGame ? "Fechar perfil" : "Voltar ao menu"}
+        >
+          {isInGame ? "✕" : "← Voltar"}
+        </button>
+        <h1 className={styles.pageTitle}>Perfil</h1>
+      </header>
 
       <div className={styles.profileGrid}>
-        <div className={styles.profileHeader}>
+        <section className={styles.profileHeader} aria-label="Resumo do jogador">
           <div className={styles.avatarContainer}>
-            <img src={selectedAvatar} alt="Avatar" className={styles.avatar} />
-            {isOwnProfile && !isInGame && isEditing && (
+            <img
+              src={selectedAvatar}
+              alt={`Avatar de ${currentPlayer?.username ?? "jogador"}`}
+              className={styles.avatar}
+              onError={() => {
+                if (selectedAvatar !== profileImg) setSelectedAvatar(profileImg);
+              }}
+            />
+            {editing && (
               <button
                 className={styles.editAvatarBtn}
                 onClick={() => setIsAvatarModalOpen(true)}
@@ -185,143 +212,139 @@ export default function Profile({
               </button>
             )}
           </div>
-          <h2 className={styles.userName}>
-            {isEditing && isOwnProfile ? (
-              <input
-                type="text"
-                name="nomeCompleto"
-                value={formData.nomeCompleto}
-                onChange={handleChange}
-                className={styles.editInput}
-              />
-            ) : (
-              currentPlayer?.username ?? ""
-            )}
-          </h2>
-          <div className={styles.stats}>
+          <h2 className={styles.userName}>{currentPlayer?.username ?? ""}</h2>
+          <dl className={styles.stats}>
             <div className={styles.stat}>
-              <span className={styles.statValue}>{partidasCount}</span>
-              <span className={styles.statLabel}>Partidas</span>
+              <dt className={styles.statLabel}>Partidas</dt>
+              <dd className={styles.statValue}>{partidasCount}</dd>
             </div>
             <div className={styles.stat}>
-              <span className={styles.statValue}>{vitoriasCount}</span>
-              <span className={styles.statLabel}>Vitórias</span>
+              <dt className={styles.statLabel}>Vitórias</dt>
+              <dd className={styles.statValue}>{vitoriasCount}</dd>
             </div>
-          </div>
-          {isOwnProfile && !isInGame && (
-            <div className={styles.editControls}>
-              {isEditing ? (
-                <>
-                  <button className={styles.saveBtn} onClick={handleSave}>
-                    Salvar
-                  </button>
-                  <button
-                    className={styles.cancelBtn}
-                    onClick={handleEditToggle}
-                  >
-                    Cancelar
-                  </button>
-                </>
-              ) : (
-                <button className={styles.editBtn} onClick={handleEditToggle}>
-                  Editar Perfil
-                </button>
-              )}
-            </div>
+          </dl>
+          {canEdit && !editing && (
+            <button className={styles.editBtn} onClick={handleEditToggle}>
+              Editar Perfil
+            </button>
           )}
-        </div>
+        </section>
 
         <div className={styles.profileDetails}>
-          <div className={styles.cardSection}>
-            <h4 className={styles.cardTitle}>Informações Pessoais</h4>
-            <div className={styles.infoGrid}>
-              <div className={styles.infoLabel}>Nome de Usuário</div>
-              <div className={styles.infoValue}>
-                {isEditing && isOwnProfile && !isInGame ? (
+          <section className={styles.cardSection} aria-labelledby="profile-info-title">
+            <h3 id="profile-info-title" className={styles.cardTitle}>
+              Informações Pessoais
+            </h3>
+            {editing ? (
+              <form
+                className={styles.editForm}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  handleSave();
+                }}
+              >
+                <label className={styles.field}>
+                  <span className={styles.infoLabel}>Nome de Usuário</span>
                   <input
                     type="text"
                     name="nomeCompleto"
                     value={formData.nomeCompleto}
                     onChange={handleChange}
                     className={styles.editInput}
+                    autoComplete="username"
                   />
-                ) : (
-                  currentPlayer?.username ?? ""
-                )}
-              </div>
-              <div className={styles.infoLabel}>Email</div>
-              <div className={styles.infoValue}>
-                {isEditing && isOwnProfile && !isInGame ? (
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.infoLabel}>Email</span>
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
                     className={styles.editInput}
+                    autoComplete="email"
                   />
-                ) : (
-                  currentPlayer?.email ?? ""
+                </label>
+                {saveError && (
+                  <p className={styles.saveError} role="alert">
+                    {saveError}
+                  </p>
                 )}
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.cardSection}>
-            <h4 className={styles.cardTitle}>Histórico de Partidas</h4>
-            {partidasVisiveis.length === 0 ? (
-              <p>Nenhuma partida encontrada.</p>
-            ) : (
-              partidasVisiveis.map((partida) => (
-                <div key={partida.id} className={styles.accordionItem}>
-                  <div
-                    className={styles.matchHistoryItem}
-                    onClick={() => handleAccordionToggle(partida.id)}
-                  >
-                    <div className={styles.matchInfo}>
-                      <h5>
-                        Partida {partida.id} - {partida.name}
-                      </h5>
-                      <p>
-                        Vencedor:{" "}
-                        {partida.winner?.player?.username ?? "Não definido"}
-                      </p>
-                    </div>
-                    <div
-                      className={`${styles.matchResult} ${
-                        partida.winner?.player?.id === currentPlayer?.id
-                          ? styles.win
-                          : styles.loss
-                      }`}
-                    >
-                      {partida.winner?.player?.id === currentPlayer?.id
-                        ? "Vitória"
-                        : "Derrota"}
-                    </div>
-                  </div>
-                  {openAccordion === partida.id && (
-                    <div className={styles.accordionContent}>
-                      <h6>Jogadores na Partida:</h6>
-                      <ul>
-                        {partida.playerGames.map((playerGame) => (
-                          <li key={playerGame.id}>
-                            <strong>{playerGame.player.username}</strong>
-                            {partida.winner?.player?.id ===
-                            playerGame.player.id
-                              ? " - Vitorioso"
-                              : ""}
-                          </li>
-                        ))}
-                      </ul>
-                      <button
-                        className={styles.viewFinalStateButton}
-                        onClick={() => navigate(`/game/${partida.id}`)}
-                      >
-                        Ver estado final
-                      </button>
-                    </div>
-                  )}
+                <div className={styles.editControls}>
+                  <button type="button" className={styles.cancelBtn} onClick={handleEditToggle}>
+                    Cancelar
+                  </button>
+                  <button type="submit" className={styles.saveBtn}>
+                    Salvar
+                  </button>
                 </div>
-              ))
+              </form>
+            ) : (
+              <dl className={styles.infoGrid}>
+                <dt className={styles.infoLabel}>Nome de Usuário</dt>
+                <dd className={styles.infoValue}>{currentPlayer?.username ?? ""}</dd>
+                <dt className={styles.infoLabel}>Email</dt>
+                <dd className={styles.infoValue}>{currentPlayer?.email ?? ""}</dd>
+              </dl>
+            )}
+          </section>
+
+          <section className={styles.cardSection} aria-labelledby="profile-history-title">
+            <h3 id="profile-history-title" className={styles.cardTitle}>
+              Histórico de Partidas
+            </h3>
+            {partidasVisiveis.length === 0 ? (
+              <p className={styles.emptyText}>Nenhuma partida encontrada.</p>
+            ) : (
+              <ul className={styles.matchList}>
+                {partidasVisiveis.map((partida) => {
+                  const won = partida.winner?.player?.id === currentPlayer?.id;
+                  const isOpen = openAccordion === partida.id;
+                  return (
+                    <li key={partida.id} className={styles.accordionItem}>
+                      <button
+                        type="button"
+                        className={styles.matchHistoryItem}
+                        onClick={() => handleAccordionToggle(partida.id)}
+                        aria-expanded={isOpen}
+                      >
+                        <span className={styles.matchInfo}>
+                          <span className={styles.matchName}>
+                            Partida {partida.id} - {partida.name}
+                          </span>
+                          <span className={styles.matchWinner}>
+                            Vencedor: {partida.winner?.player?.username ?? "Não definido"}
+                          </span>
+                        </span>
+                        <span className={`${styles.matchResult} ${won ? styles.win : styles.loss}`}>
+                          {won ? "Vitória" : "Derrota"}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className={styles.accordionContent}>
+                          <h4>Jogadores na Partida:</h4>
+                          <ul>
+                            {partida.playerGames.map((playerGame) => (
+                              <li key={playerGame.id}>
+                                <strong>{playerGame.player.username}</strong>
+                                {partida.winner?.player?.id === playerGame.player.id
+                                  ? " - Vitorioso"
+                                  : ""}
+                              </li>
+                            ))}
+                          </ul>
+                          <button
+                            className={styles.viewFinalStateButton}
+                            onClick={() => navigate(`/game/${partida.id}`)}
+                          >
+                            Ver estado final
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
             {hasMoreMatches && (
               <button
@@ -332,7 +355,7 @@ export default function Profile({
                 {isLoadingMore ? "Carregando..." : "Ver mais"}
               </button>
             )}
-          </div>
+          </section>
         </div>
       </div>
       <AvatarModal
