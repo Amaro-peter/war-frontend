@@ -49,7 +49,7 @@ export default function LoginForm() {
       
       // GameResumeChecker no MainLayout vai detectar automaticamente
       // se há jogo ativo e mostrar o modal
-      navigate("/hub");
+      navigate("/");
       
     } catch (error: unknown) {
       console.error("Erro durante login:", error);
