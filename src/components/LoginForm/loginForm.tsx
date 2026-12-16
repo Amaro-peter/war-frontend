@@ -15,6 +15,10 @@ const loginSchema = z.object({
 
 type LoginFormType = z.infer<typeof loginSchema>;
 
+// Public demo account shown on the login screen (portfolio project).
+const DEMO_USERNAME = "usertest";
+const DEMO_PASSWORD = "singularity";
+
 const userService = new UsersService();
 
 export default function LoginForm() {
@@ -67,6 +71,15 @@ export default function LoginForm() {
   return (
     <div className={style.login}>
       <img src={logo} alt="WAR Logo" />
+      <div className={style.demoCredentials}>
+        <p className={style.demoTitle}>Conta de demonstração</p>
+        <p>
+          Usuário: <code>{DEMO_USERNAME}</code>
+        </p>
+        <p>
+          Senha: <code>{DEMO_PASSWORD}</code>
+        </p>
+      </div>
       <form className={style.inputs} onSubmit={handleSubmit(onSubmit)}>
         {errorMessage && (
           <div style={{ 
